@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DUEL // BEAT — Swiss Minimalist Rhythm Duel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #F4F3EF;
+      --bg-panel: #FFFFFF;
+      --bg-subtle: #EAE8E1;
+      --ink-main: #141413;
+      --ink-muted: #5C5B57;
+      --border-line: #D2CFC7;
+      --p1-color: #E13726;
+      --p2-color: #1D4ED8;
+      --hold-color: #D97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-main);
+      color: var(--ink-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Clean architectural scrollbar for track list only */
+    .studio-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .studio-scroll::-webkit-scrollbar-track {
+      background: var(--bg-subtle);
+    }
+    .studio-scroll::-webkit-scrollbar-thumb {
+      background: #B5B2A8;
+      border-radius: 3px;
+    }
+    .studio-scroll::-webkit-scrollbar-thumb:hover {
+      background: #8E8B82;
+    }
+
+    /* Studio tactile buttons (no neon, crisp flat elevation) */
+    .btn-studio {
+      transition: transform 80ms ease, background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .btn-studio:active {
+      transform: translateY(1px);
+    }
+
+    /* Range slider styling */
+    input[type="range"].studio-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: var(--border-line);
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type="range"].studio-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--ink-main);
+      cursor: pointer;
+      border: 1px solid var(--bg-panel);
+    }
+
+    @keyframes judgePop {
+      0% { transform: translate(-50%, 4px) scale(0.9); opacity: 0.4; }
+      40% { transform: translate(-50%, 0px) scale(1.04); opacity: 1; }
+      100% { transform: translate(-50%, 0px) scale(1); opacity: 1; }
+    }
+    .judge-anim {
+      animation: judgePop 130ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen overflow-hidden flex flex-col">
+
+  <!-- =====================================================================
+       SCREEN 1: SONG SELECT & STUDIO LOBBY
+       ===================================================================== -->
+  <section id="screen-lobby" class="w-full h-full flex flex-col overflow-hidden">
+    <!-- Top Architectural Header -->
+    <header class="h-14 shrink-0 bg-[#FFFFFF] border-b border-[#D2CFC7] px-4 sm:px-6 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-3 h-6 bg-[#E13726] rounded-sm"></div>
+        <div class="w-3 h-6 bg-[#1D4ED8] rounded-sm -ml-1.5"></div>
+        <h1 class="text-base sm:text-lg font-black tracking-tight text-[#141413]">
+          DUEL <span class="text-[#5C5B57] font-mono-num font-bold">//</span> BEAT
+        </h1>
+        <span class="hidden md:inline-block text-[11px] font-mono-num font-bold uppercase tracking-widest text-[#5C5B57] bg-[#EAE8E1] px-2 py-0.5 rounded">
+          SWISS STUDIO EDITION
+        </span>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="flex items-center gap-1.5 bg-[#EAE8E1] p-1 rounded border border-[#D2CFC7]">
+        <button id="btn-mode-ai" class="btn-studio px-3 py-1 rounded text-xs font-extrabold bg-[#141413] text-white">
+          1P vs AI
+        </button>
+        <button id="btn-mode-2p" class="btn-studio px-3 py-1 rounded text-xs font-extrabold text-[#5C5B57] hover:text-[#141413]">
+          2P LOCAL
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Lobby Grid -->
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+      <!-- Left: 10-Track Selector List -->
+      <aside class="w-full lg:w-[44%] xl:w-[42%] h-[46%] lg:h-full border-b lg:border-b-0 lg:border-r border-[#D2CFC7] bg-[#F4F3EF] flex flex-col min-h-0">
+        <div class="px-4 py-2.5 bg-[#EAE8E1] border-b border-[#D2CFC7] flex flex-col gap-2 shrink-0">
+          <div class="flex items-center justify-between">
+            <span id="lobby-archive-label" class="text-[11px] font-mono-num font-bold uppercase tracking-widest text-[#5C5B57]">
+              ARCHIVE // 15 TRACKS
+            </span>
+            <span id="lobby-diff-badge" class="text-[11px] font-mono-num font-bold text-[#141413]">
+              NORMAL
+            </span>
+          </div>
+          <!-- Category Filter & Custom YouTube Trigger -->
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1">
+              <button data-filter="ALL" class="filter-btn btn-studio px-2 py-1 rounded text-[10px] font-mono-num font-extrabold bg-[#141413] text-white">ALL</button>
+              <button data-filter="YOUTUBE" class="filter-btn btn-studio px-2 py-1 rounded text-[10px] font-mono-num font-extrabold bg-[#FFFFFF] text-[#5C5B57] border border-[#D2CFC7]">YOUTUBE (5)</button>
+              <button data-filter="SYNTH" class="filter-btn btn-studio px-2 py-1 rounded text-[10px] font-mono-num font-extrabold bg-[#FFFFFF] text-[#5C5B57] border border-[#D2CFC7]">SYNTH (10)</button>
+            </div>
+            <button id="btn-open-custom-yt" class="btn-studio px-2.5 py-1 rounded text-[10px] font-mono-num font-extrabold bg-[#E13726] hover:bg-[#C82D1E] text-white shrink-0">
+              + CUSTOM YT
+            </button>
+          </div>
+        </div>
+        <div id="track-list" class="flex-1 overflow-y-auto studio-scroll p-2.5 space-y-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </aside>
+
+      <!-- Right: Selected Track Details, Difficulty, Options & Start -->
+      <main class="flex-1 h-[54%] lg:h-full bg-[#FFFFFF] flex flex-col min-h-0 overflow-y-auto studio-scroll">
+        <div class="p-4 sm:p-6 flex-1 flex flex-col justify-between gap-4 max-w-2xl w-full mx-auto">
+          <!-- Track Header Card -->
+          <div class="border border-[#D2CFC7] rounded-md p-4 bg-[#F4F3EF]">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span id="detail-index" class="font-mono-num text-xs font-extrabold px-1.5 py-0.5 bg-[#141413] text-white rounded">01</span>
+                  <span id="detail-genre" class="font-mono-num text-[11px] font-bold uppercase tracking-wider text-[#5C5B57]">MINIMAL TECHNO</span>
+                </div>
+                <h2 id="detail-title" class="text-2xl sm:text-3xl font-black tracking-tight text-[#141413]">MONOLITH</h2>
+                <p id="detail-desc" class="text-xs text-[#5C5B57] mt-1">균형 잡힌 4비트 킥과 정교한 신스 아르페지오.</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-mono-num text-2xl sm:text-3xl font-black text-[#141413] leading-none" id="detail-bpm">128</div>
+                <div class="font-mono-num text-[10px] font-bold tracking-widest text-[#5C5B57] mt-1">BPM</div>
+              </div>
+            </div>
+
+            <!-- Preview Button & Chart Stats -->
+            <div class="mt-3 pt-3 border-t border-[#D2CFC7] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3 font-mono-num text-xs font-bold text-[#141413]">
+                <span>LEVEL <span id="detail-level" class="text-[#E13726]">Lv.5</span></span>
+                <span class="text-[#D2CFC7]">|</span>
+                <span>LENGTH <span id="detail-length">0:48</span></span>
+              </div>
+              <button id="btn-preview" class="btn-studio px-3 py-1.5 rounded border border-[#141413] bg-[#FFFFFF] hover:bg-[#EAE8E1] text-xs font-bold flex items-center gap-1.5">
+                <span id="preview-dot" class="w-2 h-2 rounded-full bg-[#E13726]"></span>
+                <span id="preview-label">미리듣기</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Difficulty & AI Selector -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Chart Difficulty -->
+            <div class="border border-[#D2CFC7] rounded-md p-3 bg-[#FFFFFF]">
+              <div class="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#5C5B57] mb-2">
+                CHART DIFFICULTY
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-diff="NORMAL" class="diff-btn btn-studio py-2 rounded border text-xs font-extrabold">NORMAL</button>
+                <button data-diff="HARD" class="diff-btn btn-studio py-2 rounded border text-xs font-extrabold">HARD</button>
+                <button data-diff="INSANE" class="diff-btn btn-studio py-2 rounded border text-xs font-extrabold">INSANE</button>
+              </div>
+            </div>
+
+            <!-- AI Difficulty (Hidden in 2P mode) -->
+            <div id="ai-selector-box" class="border border-[#D2CFC7] rounded-md p-3 bg-[#FFFFFF]">
+              <div class="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#5C5B57] mb-2">
+                AI OPPONENT LEVEL
+              </div>
+              <div class="grid grid-cols-4 gap-1">
+                <button data-ai="EASY" class="ai-btn btn-studio py-2 rounded border text-[11px] font-extrabold">EASY</button>
+                <button data-ai="NORMAL" class="ai-btn btn-studio py-2 rounded border text-[11px] font-extrabold">NORM</button>
+                <button data-ai="HARD" class="ai-btn btn-studio py-2 rounded border text-[11px] font-extrabold">HARD</button>
+                <button data-ai="BOSS" class="ai-btn btn-studio py-2 rounded border text-[11px] font-extrabold">BOSS</button>
+              </div>
+            </div>
+
+            <!-- 2P Controls Info (Shown only in 2P mode) -->
+            <div id="p2-controls-box" class="hidden border border-[#D2CFC7] rounded-md p-3 bg-[#F4F3EF]">
+              <div class="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#5C5B57] mb-1.5">
+                2P LOCAL KEYBOARD
+              </div>
+              <div class="flex items-center justify-between text-xs font-mono-num font-bold">
+                <span class="text-[#E13726]">1P: A S D F</span>
+                <span class="text-[#1D4ED8]">2P: J K L ;</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Studio Settings -->
+          <div class="border border-[#D2CFC7] rounded-md p-3.5 bg-[#FFFFFF] space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <!-- Scroll Speed -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] font-bold text-[#5C5B57]">배속 (SPEED)</span>
+                  <span id="val-speed" class="font-mono-num text-xs font-extrabold text-[#141413]">2.0x</span>
+                </div>
+                <input id="slider-speed" type="range" min="1.0" max="4.0" step="0.1" value="2.0" class="studio-range w-full" />
+              </div>
+
+              <!-- Audio Offset -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] font-bold text-[#5C5B57]">싱크 (OFFSET)</span>
+                  <span id="val-offset" class="font-mono-num text-xs font-extrabold text-[#141413]">0 ms</span>
+                </div>
+                <input id="slider-offset" type="range" min="-150" max="150" step="5" value="0" class="studio-range w-full" />
+              </div>
+
+              <!-- Master Volume -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] font-bold text-[#5C5B57]">볼륨 (VOLUME)</span>
+                  <span id="val-volume" class="font-mono-num text-xs font-extrabold text-[#141413]">75%</span>
+                </div>
+                <input id="slider-volume" type="range" min="0" max="100" step="5" value="75" class="studio-range w-full" />
+              </div>
+            </div>
+
+            <!-- Battle Gimmick Toggle -->
+            <div class="pt-2.5 border-t border-[#EAE8E1] flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-[#141413]">배틀 기믹 (HP 대미지 &amp; 보너스)</div>
+                <div class="text-[11px] text-[#5C5B57]">시야 가림 없이 순수 HP/우세 게이지 대결로 진행됩니다.</div>
+              </div>
+              <button id="btn-gimmick" class="btn-studio px-3 py-1.5 rounded border text-xs font-extrabold bg-[#141413] text-white border-[#141413] shrink-0">
+                ON
+              </button>
+            </div>
+          </div>
+
+          <!-- Start Action Bar -->
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <div class="text-xs font-mono-num text-[#5C5B57] hidden sm:block" id="lobby-key-hint">
+              KEYS: <strong class="text-[#141413]">D F J K</strong>
+            </div>
+            <button id="btn-start-match" class="btn-studio flex-1 sm:flex-none sm:min-w-[220px] py-3.5 px-6 rounded-md bg-[#E13726] hover:bg-[#C82D1E] text-white font-black text-sm tracking-wider uppercase border border-[#141413]">
+              START DUEL &rarr;
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       SCREEN 2: GAMEPLAY ARENA (100vw x 100vh, ZERO OVERFLOW)
+       ===================================================================== -->
+  <section id="screen-game" class="hidden w-full h-full flex flex-col overflow-hidden bg-[#F4F3EF]">
+    <!-- Top HUD Bar -->
+    <header class="h-16 shrink-0 bg-[#FFFFFF] border-b border-[#D2CFC7] px-3 sm:px-5 flex items-center justify-between gap-3">
+      <!-- 1P Score & HP -->
+      <div class="flex items-center gap-2.5 min-w-[120px] sm:min-w-[180px]">
+        <div class="w-2 h-9 bg-[#E13726] rounded-sm shrink-0"></div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-[10px] font-mono-num font-bold text-[#E13726] uppercase">1P</span>
+            <span id="hud-p1-score" class="font-mono-num text-sm sm:text-base font-extrabold text-[#141413]">000000</span>
+          </div>
+          <div class="w-full h-2 bg-[#EAE8E1] rounded-sm overflow-hidden border border-[#D2CFC7] mt-1">
+            <div id="hud-p1-hp" class="h-full bg-[#E13726] transition-all duration-150" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Song Info, Progress & Dominance Tug-of-War -->
+      <div class="flex-1 max-w-md flex flex-col items-center justify-center min-w-0">
+        <div class="w-full flex items-center justify-between text-[10px] font-mono-num font-bold text-[#5C5B57] mb-1">
+          <span id="hud-song-title" class="truncate text-[#141413] font-extrabold">01. MONOLITH</span>
+          <span id="hud-song-time" class="shrink-0 ml-2">0:00 / 0:48</span>
+        </div>
+        <!-- Dominance Gauge -->
+        <div class="w-full h-3 bg-[#1D4ED8] rounded-sm overflow-hidden border border-[#141413] relative">
+          <div id="hud-dominance-bar" class="h-full bg-[#E13726] transition-all duration-150" style="width: 50%;"></div>
+          <div class="absolute top-0 bottom-0 left-1/2 w-[2px] -ml-[1px] bg-[#FFFFFF]"></div>
+        </div>
+        <!-- Song Progress Thin Line -->
+        <div class="w-full h-1 bg-[#EAE8E1] rounded-full overflow-hidden mt-1">
+          <div id="hud-progress-bar" class="h-full bg-[#141413]" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- 2P / AI Score & HP + Pause Button -->
+      <div class="flex items-center gap-2.5 min-w-[120px] sm:min-w-[210px] justify-end">
+        <div class="flex-1 min-w-0 text-right">
+          <div class="flex items-baseline justify-between gap-2">
+            <span id="hud-p2-score" class="font-mono-num text-sm sm:text-base font-extrabold text-[#141413]">000000</span>
+            <span id="hud-p2-label" class="text-[10px] font-mono-num font-bold text-[#1D4ED8] uppercase">AI</span>
+          </div>
+          <div class="w-full h-2 bg-[#EAE8E1] rounded-sm overflow-hidden border border-[#D2CFC7] mt-1">
+            <div id="hud-p2-hp" class="h-full bg-[#1D4ED8] ml-auto transition-all duration-150" style="width: 100%;"></div>
+          </div>
+        </div>
+        <div class="w-2 h-9 bg-[#1D4ED8] rounded-sm shrink-0"></div>
+        <button id="btn-pause" title="일시정지 (ESC)" class="btn-studio ml-1 px-2.5 py-1.5 rounded border border-[#D2CFC7] bg-[#F4F3EF] hover:bg-[#EAE8E1] font-mono-num text-xs font-extrabold text-[#141413]">
+          II
+        </button>
+      </div>
+    </header>
+
+    <!-- Always-Visible Compact YouTube Audio Strip (Never hidden on narrow/mobile screens, never covers lanes) -->
+    <div id="yt-audio-bar" class="hidden h-12 shrink-0 bg-[#EAE8E1] border-b border-[#D2CFC7] px-3 sm:px-5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-16 h-9 bg-[#141413] rounded overflow-hidden shrink-0 border border-[#141413]">
+          <div id="yt-player-mount" class="w-full h-full"></div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="yt-status-dot" class="w-2 h-2 rounded-full bg-[#1D4ED8] shrink-0"></span>
+            <span id="yt-status-badge" class="font-mono-num text-[11px] font-extrabold text-[#141413] truncate">YOUTUBE LOADING...</span>
+          </div>
+          <div class="text-[10px] text-[#5C5B57] truncate">유튜브 음원이 차단된 환경이면 자동으로 신스 비트가 재생됩니다.</div>
+        </div>
+      </div>
+      <button id="btn-yt-switch" class="btn-studio px-2.5 py-1.5 rounded border border-[#141413] bg-[#FFFFFF] hover:bg-[#F4F3EF] font-mono-num text-[10px] font-extrabold text-[#141413] shrink-0">
+        신스 비트로 전환
+      </button>
+    </div>
+
+    <!-- Dual Playfield Stage -->
+    <main class="flex-1 min-h-0 flex items-stretch justify-center px-2 sm:px-6 py-2 sm:py-3 overflow-hidden relative">
+      <div class="w-full max-w-5xl h-full flex items-stretch justify-center gap-2 sm:gap-5">
+        <!-- 1P Playfield Frame -->
+        <div id="frame-p1" class="flex-1 max-w-[420px] h-full bg-[#FFFFFF] border-2 border-[#D2CFC7] rounded-md relative overflow-hidden flex flex-col transition-colors duration-150">
+          <canvas id="canvas-p1" class="w-full h-full block"></canvas>
+          <!-- Clean Judgment & Combo (Lower-middle, never blocks approaching top notes) -->
+          <div class="pointer-events-none absolute top-[54%] left-1/2 -translate-x-1/2 text-center">
+            <div id="p1-combo" class="font-mono-num text-3xl sm:text-4xl font-black text-[#141413] leading-none opacity-0">0</div>
+            <div id="p1-judge" class="font-mono-num text-sm sm:text-base font-extrabold tracking-tight mt-0.5 opacity-0">PERFECT</div>
+            <div id="p1-timing" class="font-mono-num text-[10px] font-bold tracking-wider uppercase opacity-0">FAST</div>
+          </div>
+        </div>
+
+        <!-- Center Info Column (Desktop) -->
+        <div class="hidden md:flex flex-col items-center justify-between w-28 py-2 shrink-0">
+          <div class="font-mono-num text-[10px] font-bold text-[#5C5B57] tracking-widest uppercase">
+            DUEL // ARENA
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-mono-num text-[10px] font-bold text-[#5C5B57]">ACC</span>
+            <span id="hud-p1-acc" class="font-mono-num text-xs font-extrabold text-[#E13726]">100%</span>
+            <span class="w-4 h-[1px] bg-[#D2CFC7] my-0.5"></span>
+            <span id="hud-p2-acc" class="font-mono-num text-xs font-extrabold text-[#1D4ED8]">100%</span>
+          </div>
+          <div id="hud-speed-tag" class="font-mono-num text-[10px] font-bold text-[#5C5B57] bg-[#EAE8E1] px-1.5 py-0.5 rounded border border-[#D2CFC7]">
+            2.0x
+          </div>
+        </div>
+
+        <!-- 2P / AI Playfield Frame -->
+        <div id="frame-p2" class="flex-1 max-w-[420px] h-full bg-[#FFFFFF] border-2 border-[#D2CFC7] rounded-md relative overflow-hidden flex flex-col transition-colors duration-150">
+          <canvas id="canvas-p2" class="w-full h-full block"></canvas>
+          <div class="pointer-events-none absolute top-[54%] left-1/2 -translate-x-1/2 text-center">
+            <div id="p2-combo" class="font-mono-num text-3xl sm:text-4xl font-black text-[#141413] leading-none opacity-0">0</div>
+            <div id="p2-judge" class="font-mono-num text-sm sm:text-base font-extrabold tracking-tight mt-0.5 opacity-0">PERFECT</div>
+            <div id="p2-timing" class="font-mono-num text-[10px] font-bold tracking-wider uppercase opacity-0">FAST</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Pause Modal Overlay (Only shown when paused) -->
+    <div id="modal-pause" class="hidden fixed inset-0 z-50 bg-[#141413]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div class="w-full max-w-xs bg-[#FFFFFF] border-2 border-[#141413] rounded-md p-5 text-center">
+        <div class="font-mono-num text-[11px] font-bold tracking-widest text-[#5C5B57] uppercase mb-1">MATCH PAUSED</div>
+        <h3 class="text-xl font-black text-[#141413] mb-4">일시정지</h3>
+        <div class="space-y-2">
+          <button id="btn-resume" class="btn-studio w-full py-2.5 rounded bg-[#141413] text-white text-xs font-extrabold uppercase tracking-wider">
+            계속하기 (RESUME)
+          </button>
+          <button id="btn-retry-pause" class="btn-studio w-full py-2.5 rounded bg-[#F4F3EF] hover:bg-[#EAE8E1] border border-[#D2CFC7] text-[#141413] text-xs font-extrabold uppercase tracking-wider">
+            다시 시작 (RETRY)
+          </button>
+          <button id="btn-exit-pause" class="btn-studio w-full py-2.5 rounded bg-[#FFFFFF] hover:bg-[#EAE8E1] border border-[#D2CFC7] text-[#E13726] text-xs font-extrabold uppercase tracking-wider">
+            곡 선택으로 (EXIT)
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       SCREEN 3: MATCH RESULT SCREEN
+       ===================================================================== -->
+  <section id="screen-result" class="hidden w-full h-full flex flex-col items-center justify-center p-4 bg-[#F4F3EF] overflow-y-auto">
+    <div class="w-full max-w-2xl bg-[#FFFFFF] border-2 border-[#141413] rounded-md overflow-hidden">
+      <!-- Winner Banner -->
+      <div class="px-6 py-5 bg-[#EAE8E1] border-b border-[#D2CFC7] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div id="res-subtitle" class="font-mono-num text-xs font-bold tracking-widest uppercase text-[#5C5B57]">
+            01. MONOLITH // NORMAL
+          </div>
+          <h2 id="res-winner" class="text-2xl sm:text-3xl font-black tracking-tight text-[#141413] mt-0.5">
+            1P VICTORY
+          </h2>
+        </div>
+        <div id="res-badge" class="self-start sm:self-center font-mono-num text-xs font-extrabold px-3 py-1 rounded bg-[#141413] text-white uppercase">
+          FINISH
+        </div>
+      </div>
+
+      <!-- Dual Score Breakdown -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#D2CFC7]">
+        <!-- 1P Stats -->
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono-num text-xs font-extrabold text-[#E13726] uppercase">PLAYER 1</span>
+            <span id="res-p1-acc" class="font-mono-num text-sm font-black text-[#141413]">100.0%</span>
+          </div>
+          <div id="res-p1-score" class="font-mono-num text-3xl font-black text-[#141413] mb-4">000000</div>
+          <div class="space-y-1.5 font-mono-num text-xs">
+            <div class="flex justify-between"><span class="text-[#5C5B57]">MAX COMBO</span><strong id="res-p1-combo">0</strong></div>
+            <div class="flex justify-between"><span class="text-[#141413] font-bold">PERFECT</span><strong id="res-p1-perfect">0</strong></div>
+            <div class="flex justify-between"><span class="text-[#1D4ED8] font-bold">GREAT</span><strong id="res-p1-great">0</strong></div>
+            <div class="flex justify-between"><span class="text-[#D97706] font-bold">GOOD</span><strong id="res-p1-good">0</strong></div>
+            <div class="flex justify-between"><span class="text-[#E13726] font-bold">MISS</span><strong id="res-p1-miss">0</strong></div>
+          </div>
+        </div>
+
+        <!-- 2P / AI Stats -->
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span id="res-p2-name" class="font-mono-num text-xs font-extrabold text-[#1D4ED8] uppercase">AI OPPONENT</span>
+            <span id="res-p2-acc" class="font-mono-num text-sm font-black text-[#141413]">100.0%</span>
+          </div>
+          <div id="res-p2-score" class="font-mono-num text-3xl font-black text-[#141413] mb-4">000000</div>
+          <div class="space-y-1.5 font-mono-num text-xs">
+            <div class="flex justify-between"><span class="text-[#5C5B57]">MAX COMBO</span><strong id="res-p2-combo">0</strong></div>
+            <div class="flex justify-between"><span class="text-[#141413] font-bold">PERFECT</span><strong id="res-p2-perfect">0</strong></div>
+            <div class="flex justify-between"><span class="text-[#1D4ED8] font-bold">GREAT</span><strong id="res-p2-great">0</strong></div>
+            <div class="flex justify-between"><span class="text-[#D97706] font-bold">GOOD</span><strong id="res-p2-good">0</strong></div>
+            <div class="flex justify-between"><span class="text-[#E13726] font-bold">MISS</span><strong id="res-p2-miss">0</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Actions -->
+      <div class="p-4 bg-[#F4F3EF] border-t border-[#D2CFC7] flex items-center justify-end gap-2.5">
+        <button id="btn-res-lobby" class="btn-studio px-4 py-2.5 rounded border border-[#D2CFC7] bg-[#FFFFFF] hover:bg-[#EAE8E1] text-xs font-extrabold text-[#141413]">
+          곡 선택으로
+        </button>
+        <button id="btn-res-retry" class="btn-studio px-5 py-2.5 rounded bg-[#141413] hover:bg-[#2C2C2A] text-white text-xs font-extrabold">
+          다시 대결하기
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       MODAL: ADD CUSTOM YOUTUBE TRACK
+       ===================================================================== -->
+  <div id="modal-custom-yt" class="hidden fixed inset-0 z-50 bg-[#141413]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#FFFFFF] border-2 border-[#141413] rounded-md overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#EAE8E1] border-b border-[#D2CFC7] flex items-center justify-between">
+        <div>
+          <div class="font-mono-num text-[10px] font-bold tracking-widest text-[#5C5B57] uppercase">CUSTOM ARCHIVE</div>
+          <h3 class="text-base font-black text-[#141413]">유튜브 곡 직접 추가</h3>
+        </div>
+        <button id="btn-close-custom-yt" class="btn-studio px-2 py-1 rounded border border-[#D2CFC7] bg-[#FFFFFF] text-xs font-extrabold">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-mono-num font-bold text-[#5C5B57] uppercase mb-1">YouTube URL 또는 Video ID</label>
+          <input id="input-yt-url" type="text" placeholder="예: https://youtu.be/n8X9_MgEdCg 또는 n8X9_MgEdCg" class="w-full px-3 py-2 text-xs font-mono-num border border-[#D2CFC7] rounded bg-[#F4F3EF] focus:outline-none focus:border-[#141413]" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-[11px] font-mono-num font-bold text-[#5C5B57] uppercase mb-1">곡 제목 (TITLE)</label>
+            <input id="input-yt-title" type="text" placeholder="예: My Favorite Track" class="w-full px-3 py-2 text-xs font-bold border border-[#D2CFC7] rounded bg-[#F4F3EF] focus:outline-none focus:border-[#141413]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono-num font-bold text-[#5C5B57] uppercase mb-1">BPM</label>
+            <input id="input-yt-bpm" type="number" min="60" max="280" value="128" class="w-full px-3 py-2 text-xs font-mono-num font-bold border border-[#D2CFC7] rounded bg-[#F4F3EF] focus:outline-none focus:border-[#141413]" />
+          </div>
+        </div>
+        <div id="custom-yt-error" class="hidden text-[11px] font-bold text-[#E13726]">유효한 YouTube URL 또는 11자리 Video ID를 입력해 주세요.</div>
+        <div class="pt-1 flex justify-end gap-2">
+          <button id="btn-cancel-custom-yt" class="btn-studio px-4 py-2 rounded border border-[#D2CFC7] bg-[#F4F3EF] text-xs font-extrabold text-[#141413]">취소</button>
+          <button id="btn-submit-custom-yt" class="btn-studio px-5 py-2 rounded bg-[#E13726] hover:bg-[#C82D1E] text-white text-xs font-extrabold">추가 및 선택</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube IFrame Player API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <!-- =====================================================================
+       APPLICATION SCRIPT (CLEAN, SELF-CONTAINED, DEFENSIVE)
+       ===================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* -------------------------------------------------------------------
+         1. CORE CONSTANTS & HELPERS
+         ------------------------------------------------------------------- */
+      const $ = (id) => document.getElementById(id);
+
+      const JUDGE_WINDOWS = {
+        PERFECT: 0.055,
+        GREAT:   0.105,
+        GOOD:    0.155
+      };
+
+      const AI_PROFILES = {
+        EASY:   { perfect: 0.45, great: 0.30, good: 0.12 },
+        NORMAL: { perfect: 0.65, great: 0.22, good: 0.07 },
+        HARD:   { perfect: 0.80, great: 0.14, good: 0.04 },
+        BOSS:   { perfect: 0.91, great: 0.07, good: 0.015 }
+      };
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${m}:${String(rem).padStart(2, "0")}`;
+      }
+
+      /* -------------------------------------------------------------------
+         2. 5 REAL YOUTUBE TRACKS + 10 ORIGINAL SYNTH TRACKS
+         ------------------------------------------------------------------- */
+      const TRACKS = [
+        // --- 5 REAL YOUTUBE TRACKS ---
+        {
+          id: 101, code: "YT01", source: "youtube", videoId: "n8X9_MgEdCg",
+          title: "TheFatRat - Unity", genre: "GLITCH HOP / ELECTRO",
+          bpm: 105, durationSec: 105, startAt: 0, bars: 46,
+          rootMidi: 48, scale: [0, 2, 4, 7, 9],
+          levels: { NORMAL: 6, HARD: 11, INSANE: 16 },
+          desc: "그루비한 싱코페이션 계단과 드롭 구간의 경쾌한 동시치기가 돋보이는 대표 일렉트로 트랙.",
+          melody: [0, 2, 4, 2, 3, 2, 1, 0], bass: [0, 3, 4, 2],
+          sections: [
+            { endSec: 18, style: "intro", density: 0.55, holdBias: 0.25 },
+            { endSec: 36, style: "buildup", density: 0.78, holdBias: 0.15 },
+            { endSec: 64, style: "drop", density: 1.0, chordBoost: 0.12 },
+            { endSec: 84, style: "chorus", density: 0.85, holdBias: 0.18 },
+            { endSec: 105, style: "climax", density: 1.05, chordBoost: 0.15 }
+          ]
+        },
+        {
+          id: 102, code: "YT02", source: "youtube", videoId: "B7xai5u_tnk",
+          title: "TheFatRat - Monody (feat. Laura Brehm)", genre: "ORCHESTRAL ELECTRO",
+          bpm: 107, durationSec: 115, startAt: 0, bars: 52,
+          rootMidi: 45, scale: [0, 2, 3, 7, 10],
+          levels: { NORMAL: 6, HARD: 12, INSANE: 16 },
+          desc: "서정적인 보컬 구간의 유려한 롱노트와 폭발적인 오케스트라 드롭이 교차하는 명곡.",
+          melody: [0, 3, 2, 4, 3, 2, 1, 0], bass: [0, 2, 4, 3],
+          sections: [
+            { endSec: 22, style: "intro", density: 0.52, holdBias: 0.35 },
+            { endSec: 46, style: "buildup", density: 0.75, holdBias: 0.30 },
+            { endSec: 74, style: "drop", density: 1.0, chordBoost: 0.12 },
+            { endSec: 94, style: "chorus", density: 0.82, holdBias: 0.28 },
+            { endSec: 115, style: "climax", density: 1.05, chordBoost: 0.14 }
+          ]
+        },
+        {
+          id: 103, code: "YT03", source: "youtube", videoId: "vg95MYlTb3c",
+          title: "Alan Walker - Fade", genre: "MELODIC HOUSE",
+          bpm: 90, durationSec: 105, startAt: 0, bars: 40,
+          rootMidi: 46, scale: [0, 2, 4, 7, 9],
+          levels: { NORMAL: 5, HARD: 10, INSANE: 14 },
+          desc: "부드럽게 흐르는 멜로딕 하우스 리듬으로 누구나 편하게 즐길 수 있는 입문·힐링 트랙.",
+          melody: [0, 1, 2, 4, 2, 1, 2, 0], bass: [0, 4, 2, 3],
+          sections: [
+            { endSec: 20, style: "intro", density: 0.50, holdBias: 0.28 },
+            { endSec: 42, style: "buildup", density: 0.72, holdBias: 0.20 },
+            { endSec: 72, style: "drop", density: 0.95, chordBoost: 0.08 },
+            { endSec: 105, style: "climax", density: 1.0, chordBoost: 0.10 }
+          ]
+        },
+        {
+          id: 104, code: "YT04", source: "youtube", videoId: "k-3y2LVF_SE",
+          title: "xi - FREEDOM DiVE", genre: "HAPPY HARDCORE BOSS",
+          bpm: 222, durationSec: 120, startAt: 0, bars: 110,
+          rootMidi: 50, scale: [0, 2, 4, 7, 9],
+          levels: { NORMAL: 10, HARD: 15, INSANE: 20 },
+          desc: "222 BPM 리듬게임 전설의 보스곡. 고속 계단과 트릴 스트림을 난이도별로 정교하게 스케일링.",
+          melody: [0, 1, 2, 3, 4, 3, 2, 1], bass: [0, 3, 4, 2],
+          sections: [
+            { endSec: 20, style: "intro", density: 0.65, holdBias: 0.12 },
+            { endSec: 44, style: "buildup", density: 0.85, holdBias: 0.08 },
+            { endSec: 76, style: "drop", density: 1.05, chordBoost: 0.10 },
+            { endSec: 96, style: "chorus", density: 0.90, holdBias: 0.10 },
+            { endSec: 120, style: "climax", density: 1.15, chordBoost: 0.15 }
+          ]
+        },
+        {
+          id: 105, code: "YT05", source: "youtube", videoId: "OjbjZcBctuM",
+          title: "Camellia - GHOST", genre: "DARKSTEP / SPEEDCORE BOSS",
+          bpm: 220, durationSec: 120, startAt: 0, bars: 110,
+          rootMidi: 44, scale: [0, 1, 3, 6, 7, 10],
+          levels: { NORMAL: 10, HARD: 15, INSANE: 20 },
+          desc: "220 BPM 테크니컬 보스곡. 날카로운 교차 스트림과 강렬한 드롭 패턴으로 극한의 대결을 연출.",
+          melody: [0, 3, 2, 5, 4, 2, 3, 1], bass: [0, 1, 3, 5],
+          sections: [
+            { endSec: 22, style: "intro", density: 0.68, holdBias: 0.10 },
+            { endSec: 46, style: "buildup", density: 0.88, holdBias: 0.08 },
+            { endSec: 78, style: "drop", density: 1.10, chordBoost: 0.14 },
+            { endSec: 98, style: "chorus", density: 0.92, holdBias: 0.08 },
+            { endSec: 120, style: "climax", density: 1.18, chordBoost: 0.18 }
+          ]
+        },
+
+        // --- 10 ORIGINAL SYNTH TRACKS ---
+        {
+          id: 1, code: "01", source: "synth", title: "MONOLITH", genre: "MINIMAL TECHNO",
+          bpm: 128, bars: 28, rootMidi: 45, scale: [0, 3, 5, 7, 10],
+          levels: { NORMAL: 5, HARD: 10, INSANE: 15 },
+          desc: "균형 잡힌 4비트 킥과 정교한 신스 아르페지오. 리듬 감각을 익히기 좋은 스탠다드 트랙.",
+          melody: [0, 2, 3, 2, 4, 3, 2, 1], bass: [0, 0, 3, 2]
+        },
+        {
+          id: 2, code: "02", source: "synth", title: "GRIDLINE", genre: "ELECTRO HOUSE",
+          bpm: 136, bars: 30, rootMidi: 48, scale: [0, 2, 4, 7, 9],
+          levels: { NORMAL: 6, HARD: 11, INSANE: 15 },
+          desc: "경쾌한 베이스라인과 깔끔한 8비트 계단 패턴이 이어지는 일렉트로 하우스.",
+          melody: [0, 1, 2, 4, 3, 2, 1, 0], bass: [0, 3, 4, 2]
+        },
+        {
+          id: 3, code: "03", source: "synth", title: "KINETIC ARCH", genre: "PROGRESSIVE SYNTH",
+          bpm: 144, bars: 32, rootMidi: 47, scale: [0, 2, 3, 7, 8],
+          levels: { NORMAL: 6, HARD: 11, INSANE: 16 },
+          desc: "긴장감 있게 상승하는 신스 라인과 교차 롱노트가 매력적인 프로그레시브 트랙.",
+          melody: [0, 2, 4, 3, 1, 2, 3, 4], bass: [0, 2, 4, 3]
+        },
+        {
+          id: 4, code: "04", source: "synth", title: "VERMILION PULSE", genre: "ACID BREAKS",
+          bpm: 152, bars: 34, rootMidi: 43, scale: [0, 3, 5, 6, 7, 10],
+          levels: { NORMAL: 7, HARD: 12, INSANE: 16 },
+          desc: "날카로운 브레이크비트와 리드미컬한 동시치기가 돋보이는 스피드 트랙.",
+          melody: [0, 3, 2, 5, 4, 3, 1, 0], bass: [0, 1, 3, 4]
+        },
+        {
+          id: 5, code: "05", source: "synth", title: "COBALT SHIFT", genre: "UK HARDCORE",
+          bpm: 162, bars: 36, rootMidi: 50, scale: [0, 2, 4, 7, 9],
+          levels: { NORMAL: 7, HARD: 13, INSANE: 17 },
+          desc: "청량한 하이템포 리드와 시원하게 쏟아지는 스트림 패턴의 대결곡.",
+          melody: [0, 2, 4, 2, 3, 4, 2, 1], bass: [0, 4, 2, 3]
+        },
+        {
+          id: 6, code: "06", source: "synth", title: "STRUCTURAL DRIFT", genre: "DRUM & BASS",
+          bpm: 172, bars: 38, rootMidi: 45, scale: [0, 2, 3, 7, 10],
+          levels: { NORMAL: 8, HARD: 13, INSANE: 17 },
+          desc: "질주하는 드럼앤베이스 리듬 위로 정교한 양손 교대 패턴이 펼쳐집니다.",
+          melody: [0, 3, 4, 2, 1, 3, 2, 0], bass: [0, 0, 2, 4]
+        },
+        {
+          id: 7, code: "07", source: "synth", title: "CARBON MATRIX", genre: "TECHCORE",
+          bpm: 182, bars: 40, rootMidi: 44, scale: [0, 1, 4, 5, 7, 8],
+          levels: { NORMAL: 8, HARD: 14, INSANE: 18 },
+          desc: "기하학적인 프리지안 스케일과 빠른 트릴이 압박감을 주는 테크코어.",
+          melody: [0, 1, 3, 4, 5, 3, 2, 1], bass: [0, 1, 4, 3]
+        },
+        {
+          id: 8, code: "08", source: "synth", title: "HYPERION VECTOR", genre: "ARTCORE",
+          bpm: 192, bars: 42, rootMidi: 48, scale: [0, 2, 3, 7, 8, 10],
+          levels: { NORMAL: 9, HARD: 14, INSANE: 18 },
+          desc: "화려한 고속 아르페지오와 연속 계단이 몰아치는 아트코어 스타일.",
+          melody: [0, 2, 3, 5, 4, 3, 2, 1], bass: [0, 3, 2, 4]
+        },
+        {
+          id: 9, code: "09", source: "synth", title: "ZERO TOLERANCE", genre: "HARDCORE TECHNO",
+          bpm: 204, bars: 44, rootMidi: 42, scale: [0, 1, 3, 6, 7, 10],
+          levels: { NORMAL: 9, HARD: 15, INSANE: 19 },
+          desc: "200 BPM을 돌파하는 초고속 비트와 쉴 틈 없는 콤보 유지력 테스트.",
+          melody: [0, 3, 2, 5, 4, 2, 1, 0], bass: [0, 1, 3, 5]
+        },
+        {
+          id: 10, code: "10", source: "synth", title: "FINAL AXIOM [BOSS]", genre: "SPEEDCORE BOSS",
+          bpm: 215, bars: 48, rootMidi: 45, scale: [0, 1, 3, 6, 7, 8, 11],
+          levels: { NORMAL: 10, HARD: 15, INSANE: 19 },
+          desc: "DUEL // BEAT 오리지널 최종 보스 트랙. 모든 테크닉을 총동원한 극한의 결승전.",
+          melody: [0, 2, 5, 4, 6, 3, 2, 1], bass: [0, 3, 1, 5]
+        }
+      ];
+
+      function getTrackDuration(track) {
+        if (track.durationSec) return track.durationSec;
+        return (track.bars * 4 * 60) / track.bpm;
+      }
+
+      /* -------------------------------------------------------------------
+         3. DETERMINISTIC PRNG & FAIR SECTION-BASED CHART GENERATOR
+         ------------------------------------------------------------------- */
+      function createRng(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      function getSectionProfile(track, songSec) {
+        if (!track.sections || track.sections.length === 0) {
+          return { style: "standard", density: 1.0, holdBias: 0.0, chordBoost: 0.0 };
+        }
+        for (let i = 0; i < track.sections.length; i++) {
+          if (songSec <= track.sections[i].endSec) return track.sections[i];
+        }
+        return track.sections[track.sections.length - 1];
+      }
+
+      function generateChart(track, difficulty) {
+        const beatSec = 60 / track.bpm;
+        const stepSec = beatSec / 4; // 16th note grid
+        const durationSec = getTrackDuration(track);
+        const startOffset = track.source === "youtube" ? 2.2 : 2.0;
+        const totalSteps = Math.floor((durationSec - 1.5) / stepSec);
+
+        // Strict playability constraints per difficulty
+        const cfg = {
+          NORMAL: {
+            minSameLaneGap: 0.240,
+            postHoldGap: 0.230,
+            extraEighthProb: 0.28,
+            sixteenthProb: 0.0,
+            chordProb: 0.08,
+            holdProb: 0.14
+          },
+          HARD: {
+            minSameLaneGap: 0.185,
+            postHoldGap: 0.220,
+            extraEighthProb: 0.65,
+            sixteenthProb: 0.18,
+            chordProb: 0.16,
+            holdProb: 0.12
+          },
+          INSANE: {
+            minSameLaneGap: 0.140,
+            postHoldGap: 0.220,
+            extraEighthProb: 0.85,
+            sixteenthProb: 0.48,
+            chordProb: 0.24,
+            holdProb: 0.10
+          }
+        }[difficulty];
+
+        const diffSeed = difficulty === "NORMAL" ? 101 : difficulty === "HARD" ? 202 : 303;
+        const rng = createRng(track.id * 9973 + diffSeed);
+
+        const notes = [];
+        const laneAvailableAt = [0, 0, 0, 0];
+        let lastLane = Math.floor(rng() * 4);
+        let stairDir = 1;
+
+        for (let step = 0; step < totalSteps; step++) {
+          const time = startOffset + step * stepSec;
+          if (time > durationSec - 1.2) break;
+
+          const secProfile = getSectionProfile(track, time);
+          const dens = secProfile.density || 1.0;
+
+          const isQuarter = step % 4 === 0;
+          const isEighth = step % 2 === 0;
+
+          let shouldSpawn = false;
+          if (isQuarter) {
+            shouldSpawn = rng() < Math.min(0.96, 0.90 * dens);
+          } else if (isEighth) {
+            shouldSpawn = rng() < Math.min(0.95, cfg.extraEighthProb * dens);
+          } else {
+            shouldSpawn = rng() < Math.min(0.85, cfg.sixteenthProb * dens);
+          }
+
+          if (!shouldSpawn) continue;
+
+          // Pick a musical, comfortable lane (stairs/trills/alternating)
+          let candidateLanes = [];
+          const roll = rng();
+          if (roll < 0.48) {
+            let next = lastLane + stairDir;
+            if (next < 0 || next > 3) {
+              stairDir = -stairDir;
+              next = lastLane + stairDir;
+            }
+            candidateLanes = [next, (next + 1) % 4, (next + 3) % 4, (next + 2) % 4];
+          } else if (roll < 0.78) {
+            const otherHand = lastLane < 2 ? [2, 3, 1, 0] : [0, 1, 2, 3];
+            candidateLanes = rng() < 0.5 ? otherHand : [otherHand[1], otherHand[0], otherHand[2], otherHand[3]];
+          } else {
+            candidateLanes = [0, 1, 2, 3].sort(() => rng() - 0.5);
+          }
+
+          let chosenLane = -1;
+          for (let i = 0; i < candidateLanes.length; i++) {
+            const ln = candidateLanes[i];
+            if (time >= laneAvailableAt[ln]) {
+              chosenLane = ln;
+              break;
+            }
+          }
+          if (chosenLane === -1) continue;
+
+          // Decide hold note
+          let duration = 0;
+          const holdChance = Math.min(0.45, cfg.holdProb + (secProfile.holdBias || 0));
+          if (isEighth && time < durationSec - 3.0 && rng() < holdChance) {
+            const holdSteps = rng() < 0.6 ? 4 : 6;
+            duration = holdSteps * stepSec;
+          }
+
+          notes.push({
+            id: notes.length,
+            lane: chosenLane,
+            time,
+            duration,
+            hit: false,
+            holding: false,
+            completed: false,
+            missed: false,
+            nextTickTime: time + 0.12
+          });
+
+          laneAvailableAt[chosenLane] = duration > 0
+            ? time + duration + cfg.postHoldGap
+            : time + cfg.minSameLaneGap;
+          lastLane = chosenLane;
+
+          // Optional 2-note chord on strong beats
+          const chordChance = Math.min(0.45, cfg.chordProb + (secProfile.chordBoost || 0));
+          if (isQuarter && duration === 0 && rng() < chordChance) {
+            const pairChoices = [0, 1, 2, 3].filter(
+              (ln) => ln !== chosenLane && time >= laneAvailableAt[ln]
+            );
+            if (pairChoices.length > 0) {
+              const pairLane = pairChoices[Math.floor(rng() * pairChoices.length)];
+              notes.push({
+                id: notes.length,
+                lane: pairLane,
+                time,
+                duration: 0,
+                hit: false,
+                holding: false,
+                completed: false,
+                missed: false,
+                nextTickTime: time + 0.12
+              });
+              laneAvailableAt[pairLane] = time + cfg.minSameLaneGap;
+            }
+          }
+        }
+
+        notes.sort((a, b) => a.time - b.time || a.lane - b.lane);
+        return notes;
+      }
+
+      /* -------------------------------------------------------------------
+         4. WEB AUDIO API PROCEDURAL SYNTHESIZER (LOOKAHEAD SCHEDULER)
+         ------------------------------------------------------------------- */
+      class SynthEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.volume = 0.75;
+          this.timerId = null;
+          this.isPlaying = false;
+          this.track = null;
+          this.startTime = 0;
+          this.nextStepIndex = 0;
+          this.totalSteps = 0;
+          this.loopPreview = false;
+        }
+
+        ensureContext() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return false;
+              this.ctx = new AudioCtx();
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.value = this.volume;
+              this.masterGain.connect(this.ctx.destination);
+            }
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            // Silent 1-sample unlock for strict browsers
+            const buf = this.ctx.createBuffer(1, 1, 22050);
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        setVolume(val) {
+          this.volume = Math.max(0, Math.min(1, val));
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+          }
+        }
+
+        midiToFreq(midi) {
+          return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        scheduleKick(time) {
+          if (!this.ctx || !this.masterGain) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(145, time);
+          osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+          gain.gain.setValueAtTime(0.65, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(time);
+          osc.stop(time + 0.19);
+        }
+
+        scheduleSnare(time) {
+          if (!this.ctx || !this.masterGain) return;
+          const bufferSize = Math.floor(this.ctx.sampleRate * 0.1);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "highpass";
+          filter.frequency.setValueAtTime(1100, time);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.28, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          noise.start(time);
+          noise.stop(time + 0.11);
+        }
+
+        scheduleHat(time, accent) {
+          if (!this.ctx || !this.masterGain) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(accent ? 7600 : 5800, time);
+          gain.gain.setValueAtTime(accent ? 0.06 : 0.035, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.035);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(time);
+          osc.stop(time + 0.04);
+        }
+
+        scheduleBass(time, midi, dur) {
+          if (!this.ctx || !this.masterGain) return;
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(this.midiToFreq(midi), time);
+
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(520, time);
+          filter.frequency.exponentialRampToValueAtTime(180, time + dur);
+
+          gain.gain.setValueAtTime(0.22, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(time);
+          osc.stop(time + dur + 0.02);
+        }
+
+        scheduleLead(time, midi, dur) {
+          if (!this.ctx || !this.masterGain) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(this.midiToFreq(midi), time);
+
+          gain.gain.setValueAtTime(0.16, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(time);
+          osc.stop(time + dur + 0.02);
+        }
+
+        playHitClick(isPerfect) {
+          if (!this.ctx || !this.masterGain) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(isPerfect ? 1320 : 880, now);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.035);
+        }
+
+        start(track, startOffsetSec = 2.0, loopPreview = false) {
+          this.stop();
+          if (!this.ensureContext()) return 0;
+
+          this.track = track;
+          this.loopPreview = loopPreview;
+          this.isPlaying = true;
+          this.totalSteps = track.bars * 16;
+          this.nextStepIndex = 0;
+
+          const now = this.ctx.currentTime;
+          this.startTime = now + 0.08; // slight buffer for clean start
+          this.musicOrigin = this.startTime + startOffsetSec;
+
+          const stepSec = 60 / track.bpm / 4;
+
+          const scheduler = () => {
+            if (!this.isPlaying || !this.ctx) return;
+            const lookahead = 0.14;
+
+            while (this.nextStepIndex < this.totalSteps) {
+              const stepTime = this.musicOrigin + this.nextStepIndex * stepSec;
+              if (stepTime > this.ctx.currentTime + lookahead) break;
+
+              this.triggerStep(this.nextStepIndex, stepTime, stepSec);
+              this.nextStepIndex++;
+
+              if (this.loopPreview && this.nextStepIndex >= 64) {
+                this.musicOrigin += 64 * stepSec;
+                this.nextStepIndex = 0;
+              }
+            }
+          };
+
+          scheduler();
+          this.timerId = window.setInterval(scheduler, 25);
+          return this.startTime;
+        }
+
+        triggerStep(step, time, stepSec) {
+          const t = this.track;
+          if (!t) return;
+          const pos16 = step % 16;
+          const bar = Math.floor(step / 16);
+
+          // Kick on 4-on-the-floor or energetic break
+          if (pos16 % 4 === 0 || (t.bpm >= 165 && pos16 === 14)) {
+            this.scheduleKick(time);
+          }
+
+          // Snare on 4 & 12
+          if (pos16 === 4 || pos16 === 12) {
+            this.scheduleSnare(time);
+          }
+
+          // Hi-hats on off-beats
+          if (pos16 % 2 === 1) {
+            this.scheduleHat(time, pos16 % 4 === 2);
+          }
+
+          // Bassline on 8th notes
+          if (pos16 % 2 === 0) {
+            const bassDegree = t.bass[bar % t.bass.length];
+            const bassMidi = t.rootMidi + t.scale[bassDegree % t.scale.length];
+            this.scheduleBass(time, bassMidi, stepSec * 1.8);
+          }
+
+          // Lead arpeggio / melody
+          const melIndex = (Math.floor(step / 2) + bar) % t.melody.length;
+          if (pos16 % 2 === 0 || (t.bpm >= 150 && pos16 % 4 === 3)) {
+            const deg = t.melody[melIndex];
+            const octaveBoost = (bar % 4 === 3) ? 24 : 12;
+            const leadMidi = t.rootMidi + octaveBoost + t.scale[deg % t.scale.length];
+            this.scheduleLead(time, leadMidi, stepSec * 1.5);
+          }
+        }
+
+        getElapsed() {
+          if (!this.ctx || !this.isPlaying) return 0;
+          return this.ctx.currentTime - this.startTime;
+        }
+
+        pause() {
+          if (this.ctx && this.ctx.state === "running") {
+            this.ctx.suspend();
+          }
+        }
+
+        resume() {
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+        }
+
+        stop() {
+          this.isPlaying = false;
+          if (this.timerId !== null) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+      }
+
+      const synth = new SynthEngine();
+
+      /* -------------------------------------------------------------------
+         4B. YOUTUBE IFRAME PLAYER & SMOOTH 60FPS CLOCK SYNC + FALLBACK
+         ------------------------------------------------------------------- */
+      let ytApiReady = !!(window.YT && window.YT.Player);
+      window.onYouTubeIframeAPIReady = function () {
+        ytApiReady = true;
+      };
+
+      class YouTubeClockManager {
+        constructor() {
+          this.player = null;
+          this.isReady = false;
+          this.active = false;
+          this.started = false;
+          this.usingFallback = false;
+          this.track = null;
+          this.anchorYtTime = 0;
+          this.anchorPerfMs = 0;
+          this.paused = false;
+          this.pausedElapsed = 0;
+          this.stallTimer = null;
+          this.volume = 75;
+        }
+
+        setVolume(vol01) {
+          this.volume = Math.round(Math.max(0, Math.min(1, vol01)) * 100);
+          if (this.player && this.isReady && typeof this.player.setVolume === "function") {
+            try { this.player.setVolume(this.volume); } catch (e) {}
+          }
+        }
+
+        setStatusBadge(text, isFallback) {
+          const badge = $("yt-status-badge");
+          const dot = $("yt-status-dot");
+          const switchBtn = $("btn-yt-switch");
+          if (badge) {
+            badge.textContent = text;
+            badge.style.color = isFallback ? "#D97706" : "#141413";
+          }
+          if (dot) {
+            dot.style.backgroundColor = isFallback ? "#D97706" : "#1D4ED8";
+          }
+          if (switchBtn) {
+            switchBtn.textContent = isFallback ? "유튜브 재시도" : "신스 비트로 전환";
+          }
+        }
+
+        activateFallback() {
+          if (!this.active || this.usingFallback) return;
+          this.usingFallback = true;
+          this.started = true;
+          this.clearStallTimer();
+          this.setStatusBadge("SYNTH BACKING ACTIVE", true);
+          if (this.player && typeof this.player.stopVideo === "function") {
+            try { this.player.stopVideo(); } catch (e) {}
+          }
+          if (this.track) {
+            synth.start(this.track, 0.25, false);
+          }
+        }
+
+        clearStallTimer() {
+          if (this.stallTimer !== null) {
+            clearTimeout(this.stallTimer);
+            this.stallTimer = null;
+          }
+        }
+
+        start(track) {
+          this.stop();
+          this.track = track;
+          this.active = true;
+          this.started = false;
+          this.usingFallback = false;
+          this.paused = false;
+          this.anchorYtTime = track.startAt || 0;
+          this.anchorPerfMs = performance.now();
+
+          $("yt-audio-bar").classList.remove("hidden");
+          this.setStatusBadge("YOUTUBE LOADING...", false);
+
+          if (!ytApiReady || !window.YT || !window.YT.Player) {
+            this.activateFallback();
+            return;
+          }
+
+          // Fast 2.4s fallback if YouTube embed is blocked or autoplay is prevented
+          this.stallTimer = setTimeout(() => {
+            if (this.active && !this.usingFallback && !this.started) {
+              this.activateFallback();
+            }
+          }, 2400);
+
+          try {
+            if (this.player && this.isReady && typeof this.player.loadVideoById === "function") {
+              this.player.setVolume(this.volume);
+              this.player.loadVideoById({
+                videoId: track.videoId,
+                startSeconds: track.startAt || 0
+              });
+              this.player.playVideo();
+            } else {
+              const pVars = {
+                autoplay: 1,
+                controls: 1,
+                disablekb: 1,
+                fs: 0,
+                modestbranding: 1,
+                rel: 0,
+                playsinline: 1,
+                start: track.startAt || 0
+              };
+              if (window.location.origin && window.location.origin !== "null") {
+                pVars.origin = window.location.origin;
+              }
+              this.player = new window.YT.Player("yt-player-mount", {
+                width: "100%",
+                height: "100%",
+                videoId: track.videoId,
+                playerVars: pVars,
+                events: {
+                  onReady: (e) => {
+                    this.isReady = true;
+                    const iframe = e.target.getIframe && e.target.getIframe();
+                    if (iframe) {
+                      iframe.setAttribute("allow", "autoplay; encrypted-media");
+                    }
+                    e.target.setVolume(this.volume);
+                    if (this.active && !this.usingFallback) {
+                      e.target.unMute();
+                      e.target.playVideo();
+                    }
+                  },
+                  onStateChange: (e) => {
+                    if (!this.active || this.usingFallback) return;
+                    if (e.data === window.YT.PlayerState.PLAYING) {
+                      this.clearStallTimer();
+                      this.started = true;
+                      this.anchorYtTime = e.target.getCurrentTime();
+                      this.anchorPerfMs = performance.now();
+                      this.setStatusBadge("YOUTUBE AUDIO ACTIVE", false);
+                    }
+                  },
+                  onError: () => {
+                    this.activateFallback();
+                  }
+                }
+              });
+            }
+          } catch (err) {
+            this.activateFallback();
+          }
+        }
+
+        getElapsed() {
+          if (!this.active) return 0;
+          if (this.usingFallback) return synth.getElapsed();
+          if (!this.started) return 0;
+          if (this.paused) return this.pausedElapsed;
+
+          const now = performance.now();
+          let interpolated = this.anchorYtTime + (now - this.anchorPerfMs) / 1000;
+
+          if (this.player && this.isReady && typeof this.player.getCurrentTime === "function") {
+            try {
+              const playerState = this.player.getPlayerState();
+              if (playerState === window.YT.PlayerState.PLAYING) {
+                const ytTime = this.player.getCurrentTime();
+                if (Math.abs(ytTime - interpolated) > 0.08) {
+                  this.anchorYtTime = ytTime;
+                  this.anchorPerfMs = now;
+                  interpolated = ytTime;
+                }
+              }
+            } catch (e) {}
+          }
+          return Math.max(0, interpolated - (this.track ? (this.track.startAt || 0) : 0));
+        }
+
+        pause() {
+          if (!this.active) return;
+          this.paused = true;
+          this.pausedElapsed = this.getElapsed();
+          if (this.usingFallback) {
+            synth.pause();
+          } else if (this.player && this.isReady && typeof this.player.pauseVideo === "function") {
+            try { this.player.pauseVideo(); } catch (e) {}
+          }
+        }
+
+        resume() {
+          if (!this.active) return;
+          this.paused = false;
+          if (this.usingFallback) {
+            synth.resume();
+          } else if (this.player && this.isReady && typeof this.player.playVideo === "function") {
+            this.anchorYtTime = this.pausedElapsed + (this.track ? (this.track.startAt || 0) : 0);
+            this.anchorPerfMs = performance.now();
+            try { this.player.playVideo(); } catch (e) {}
+          }
+        }
+
+        stop() {
+          this.active = false;
+          this.started = false;
+          this.paused = false;
+          this.usingFallback = false;
+          this.clearStallTimer();
+          $("yt-audio-bar").classList.add("hidden");
+          if (this.player && this.isReady && typeof this.player.stopVideo === "function") {
+            try { this.player.stopVideo(); } catch (e) {}
+          }
+        }
+      }
+
+      const ytClock = new YouTubeClockManager();
+
+      function getMatchElapsed() {
+        const track = getSelectedTrack();
+        if (track && track.source === "youtube") {
+          return ytClock.getElapsed();
+        }
+        return synth.getElapsed();
+      }
+
+      /* -------------------------------------------------------------------
+         5. APPLICATION STATE
+         ------------------------------------------------------------------- */
+      const state = {
+        screen: "lobby",
+        mode: "AI",              // "AI" | "2P"
+        filter: "ALL",           // "ALL" | "YOUTUBE" | "SYNTH"
+        selectedTrackId: 101,
+        difficulty: "NORMAL",    // "NORMAL" | "HARD" | "INSANE"
+        aiLevel: "NORMAL",       // "EASY" | "NORMAL" | "HARD" | "BOSS"
+        scrollSpeed: 2.0,
+        audioOffsetMs: 0,
+        volume: 0.75,
+        gimmicksEnabled: true,
+        previewing: false,
+        nextCustomId: 201,
+        paused: false,
+        rafId: null,
+        lastFrameTime: 0,
+        matchDuration: 60,
+        dominance: 50,
+        p1: null,
+        p2: null
+      };
+
+      function getSelectedTrack() {
+        return TRACKS.find((t) => t.id === state.selectedTrackId) || TRACKS[0];
+      }
+
+      function stopPreview() {
+        if (state.previewing) {
+          state.previewing = false;
+          synth.stop();
+          $("preview-label").textContent = "미리듣기";
+          $("preview-dot").classList.remove("animate-pulse");
+        }
+      }
+
+      function showScreen(name) {
+        state.screen = name;
+        $("screen-lobby").classList.toggle("hidden", name !== "lobby");
+        $("screen-game").classList.toggle("hidden", name !== "game");
+        $("screen-result").classList.toggle("hidden", name !== "result");
+      }
+
+      /* -------------------------------------------------------------------
+         6. RESPONSIVE DUAL CANVAS SETUP
+         ------------------------------------------------------------------- */
+      const canvases = {
+        p1: { el: $("canvas-p1"), ctx: $("canvas-p1").getContext("2d"), w: 0, h: 0 },
+        p2: { el: $("canvas-p2"), ctx: $("canvas-p2").getContext("2d"), w: 0, h: 0 }
+      };
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ["p1", "p2"].forEach((key) => {
+          const c = canvases[key];
+          if (!c.el) return;
+          const rect = c.el.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          c.w = rect.width;
+          c.h = rect.height;
+          c.el.width = Math.round(rect.width * dpr);
+          c.el.height = Math.round(rect.height * dpr);
+          c.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+      }
+
+      window.addEventListener("resize", () => {
+        if (state.screen === "game") {
+          resizeCanvases();
+        }
+      });
+
+      function createPlayerState(id, isAI, color, chart) {
+        return {
+          id,
+          isAI,
+          color,
+          notes: chart.map((n) => ({ ...n })),
+          score: 0,
+          hp: 100,
+          combo: 0,
+          maxCombo: 0,
+          counts: { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 },
+          judgedCount: 0,
+          accSum: 0,
+          charge: 0,
+          keyDown: [false, false, false, false],
+          laneFlash: [0, 0, 0, 0],
+          judgeTimer: 0,
+          borderPulse: 0
+        };
+      }
+
+      /* -------------------------------------------------------------------
+         7. LOBBY RENDERING
+         ------------------------------------------------------------------- */
+      function renderTrackList() {
+        const container = $("track-list");
+        container.innerHTML = "";
+
+        const ytCount = TRACKS.filter((t) => t.source === "youtube").length;
+        const synthCount = TRACKS.filter((t) => t.source !== "youtube").length;
+        const filtered = TRACKS.filter((t) => {
+          if (state.filter === "YOUTUBE") return t.source === "youtube";
+          if (state.filter === "SYNTH") return t.source !== "youtube";
+          return true;
+        });
+
+        $("lobby-archive-label").textContent = `ARCHIVE // ${TRACKS.length} TRACKS`;
+        document.querySelectorAll(".filter-btn").forEach((btn) => {
+          const f = btn.dataset.filter;
+          if (f === "YOUTUBE") btn.textContent = `YOUTUBE (${ytCount})`;
+          if (f === "SYNTH") btn.textContent = `SYNTH (${synthCount})`;
+          const active = f === state.filter;
+          btn.className = `filter-btn btn-studio px-2 py-1 rounded text-[10px] font-mono-num font-extrabold ${
+            active
+              ? "bg-[#141413] text-white border border-[#141413]"
+              : "bg-[#FFFFFF] text-[#5C5B57] border border-[#D2CFC7] hover:text-[#141413]"
+          }`;
+        });
+
+        filtered.forEach((track) => {
+          const selected = track.id === state.selectedTrackId;
+          const lv = track.levels[state.difficulty];
+          const isYT = track.source === "youtube";
+          const btn = document.createElement("button");
+          btn.className = `btn-studio w-full text-left px-3 py-2.5 rounded border flex items-center justify-between gap-2 ${
+            selected
+              ? "bg-[#141413] text-white border-[#141413]"
+              : "bg-[#FFFFFF] text-[#141413] border-[#D2CFC7] hover:bg-[#EAE8E1]"
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="font-mono-num text-[10px] font-extrabold px-1.5 py-0.5 rounded shrink-0 ${
+                isYT
+                  ? (selected ? "bg-[#E13726] text-white" : "bg-[#FEE2E2] text-[#E13726]")
+                  : (selected ? "bg-[#333330] text-[#D2CFC7]" : "bg-[#EAE8E1] text-[#5C5B57]")
+              }">${isYT ? "YT" : track.code}</span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-extrabold truncate">${track.title}</div>
+                <div class="font-mono-num text-[10px] ${selected ? "text-[#D2CFC7]" : "text-[#5C5B57]"}">${track.bpm} BPM · ${track.genre}</div>
+              </div>
+            </div>
+            <span class="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded shrink-0 ${
+              selected ? "bg-[#E13726] text-white" : "bg-[#EAE8E1] text-[#141413]"
+            }">Lv.${lv}</span>
+          `;
+          btn.addEventListener("click", () => {
+            stopPreview();
+            state.selectedTrackId = track.id;
+            renderTrackList();
+            renderTrackDetail();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderTrackDetail() {
+        const track = getSelectedTrack();
+        const lv = track.levels[state.difficulty];
+        const dur = getTrackDuration(track);
+
+        $("lobby-diff-badge").textContent = state.difficulty;
+        $("detail-index").textContent = track.code;
+        $("detail-genre").textContent = track.genre;
+        $("detail-title").textContent = track.title;
+        $("detail-desc").textContent = track.desc;
+        $("detail-bpm").textContent = track.bpm;
+        $("detail-level").textContent = `Lv.${lv}`;
+        $("detail-length").textContent = formatTime(dur);
+
+        // Mode switcher styling
+        const isAI = state.mode === "AI";
+        $("btn-mode-ai").className = `btn-studio px-3 py-1 rounded text-xs font-extrabold ${
+          isAI ? "bg-[#141413] text-white" : "text-[#5C5B57] hover:text-[#141413]"
+        }`;
+        $("btn-mode-2p").className = `btn-studio px-3 py-1 rounded text-xs font-extrabold ${
+          !isAI ? "bg-[#141413] text-white" : "text-[#5C5B57] hover:text-[#141413]"
+        }`;
+
+        $("ai-selector-box").classList.toggle("hidden", !isAI);
+        $("p2-controls-box").classList.toggle("hidden", isAI);
+        $("lobby-key-hint").innerHTML = isAI
+          ? 'KEYS: <strong class="text-[#141413]">D F J K</strong>'
+          : '1P: <strong class="text-[#E13726]">A S D F</strong> / 2P: <strong class="text-[#1D4ED8]">J K L ;</strong>';
+
+        // Difficulty buttons
+        document.querySelectorAll(".diff-btn").forEach((btn) => {
+          const active = btn.dataset.diff === state.difficulty;
+          btn.className = `diff-btn btn-studio py-2 rounded border text-xs font-extrabold ${
+            active
+              ? "bg-[#141413] text-white border-[#141413]"
+              : "bg-[#F4F3EF] text-[#5C5B57] border-[#D2CFC7] hover:text-[#141413]"
+          }`;
+        });
+
+        // AI level buttons
+        document.querySelectorAll(".ai-btn").forEach((btn) => {
+          const active = btn.dataset.ai === state.aiLevel;
+          btn.className = `ai-btn btn-studio py-2 rounded border text-[11px] font-extrabold ${
+            active
+              ? "bg-[#1D4ED8] text-white border-[#1D4ED8]"
+              : "bg-[#F4F3EF] text-[#5C5B57] border-[#D2CFC7] hover:text-[#141413]"
+          }`;
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         8. MATCH LIFECYCLE
+         ------------------------------------------------------------------- */
+      function cleanupMatch() {
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        synth.stop();
+        ytClock.stop();
+        state.paused = false;
+        $("modal-pause").classList.add("hidden");
+      }
+
+      function startMatch() {
+        stopPreview();
+        cleanupMatch();
+
+        const track = getSelectedTrack();
+        const chart = generateChart(track, state.difficulty);
+        state.matchDuration = getTrackDuration(track) + (track.source === "youtube" ? 1.0 : 3.0);
+        state.dominance = 50;
+
+        state.p1 = createPlayerState("p1", false, "#E13726", chart);
+        state.p2 = createPlayerState("p2", state.mode === "AI", "#1D4ED8", chart);
+
+        // Reset HUD
+        $("hud-song-title").textContent = `${track.code}. ${track.title} [${state.difficulty}]`;
+        $("hud-p2-label").textContent = state.mode === "AI" ? `AI (${state.aiLevel})` : "2P";
+        $("hud-speed-tag").textContent = `${state.scrollSpeed.toFixed(1)}x`;
+
+        ["p1", "p2"].forEach((id) => {
+          $(`${id}-combo`).style.opacity = "0";
+          $(`${id}-judge`).style.opacity = "0";
+          $(`${id}-timing`).style.opacity = "0";
+          $(`frame-${id}`).style.borderColor = "#D2CFC7";
+        });
+
+        showScreen("game");
+        resizeCanvases();
+        updateHud();
+
+        if (track.source === "youtube") {
+          synth.ensureContext();
+          ytClock.setVolume(state.volume);
+          ytClock.start(track);
+        } else {
+          synth.start(track, 2.0, false);
+        }
+
+        state.lastFrameTime = performance.now();
+        state.rafId = requestAnimationFrame(gameLoop);
+      }
+
+      function togglePause() {
+        if (state.screen !== "game") return;
+        state.paused = !state.paused;
+        $("modal-pause").classList.toggle("hidden", !state.paused);
+        const track = getSelectedTrack();
+        if (state.paused) {
+          if (track.source === "youtube") ytClock.pause();
+          else synth.pause();
+        } else {
+          if (track.source === "youtube") ytClock.resume();
+          else synth.resume();
+          state.lastFrameTime = performance.now();
+        }
+      }
+
+      function finishMatch(isKO) {
+        cleanupMatch();
+        const track = getSelectedTrack();
+        const p1 = state.p1;
+        const p2 = state.p2;
+        if (!p1 || !p2) return;
+
+        let winnerText = "DRAW MATCH";
+        let badgeText = isKO ? "KO FINISH" : "FINISH";
+
+        if (isKO) {
+          if (p1.hp <= 0 && p2.hp > 0) winnerText = state.mode === "AI" ? "AI VICTORY (KO)" : "2P VICTORY (KO)";
+          else if (p2.hp <= 0 && p1.hp > 0) winnerText = "1P VICTORY (KO)";
+        } else {
+          if (p1.score > p2.score) winnerText = "1P VICTORY";
+          else if (p2.score > p1.score) winnerText = state.mode === "AI" ? "AI VICTORY" : "2P VICTORY";
+        }
+
+        $("res-subtitle").textContent = `${track.code}. ${track.title} // ${state.difficulty}`;
+        $("res-winner").textContent = winnerText;
+        $("res-badge").textContent = badgeText;
+        $("res-p2-name").textContent = state.mode === "AI" ? `AI (${state.aiLevel})` : "PLAYER 2";
+
+        const fillPlayerRes = (prefix, p) => {
+          const acc = p.judgedCount > 0 ? (p.accSum / p.judgedCount) * 100 : 100;
+          $(`res-${prefix}-score`).textContent = String(Math.floor(p.score)).padStart(6, "0");
+          $(`res-${prefix}-acc`).textContent = `${acc.toFixed(1)}%`;
+          $(`res-${prefix}-combo`).textContent = p.maxCombo;
+          $(`res-${prefix}-perfect`).textContent = p.counts.PERFECT;
+          $(`res-${prefix}-great`).textContent = p.counts.GREAT;
+          $(`res-${prefix}-good`).textContent = p.counts.GOOD;
+          $(`res-${prefix}-miss`).textContent = p.counts.MISS;
+        };
+
+        fillPlayerRes("p1", p1);
+        fillPlayerRes("p2", p2);
+        showScreen("result");
+      }
+
+      /* -------------------------------------------------------------------
+         9. JUDGMENT, BATTLE PRESSURE & INPUT HANDLING
+         ------------------------------------------------------------------- */
+      function showJudgeFeedback(player, label, diffSec) {
+        const comboEl = $(`${player.id}-combo`);
+        const judgeEl = $(`${player.id}-judge`);
+        const timingEl = $(`${player.id}-timing`);
+        if (!comboEl || !judgeEl || !timingEl) return;
+
+        const colors = {
+          PERFECT: "#141413",
+          GREAT:   "#1D4ED8",
+          GOOD:    "#D97706",
+          MISS:    "#E13726"
+        };
+
+        if (player.combo >= 2) {
+          comboEl.textContent = player.combo;
+          comboEl.style.opacity = "1";
+        } else {
+          comboEl.style.opacity = "0";
+        }
+
+        judgeEl.textContent = label;
+        judgeEl.style.color = colors[label] || "#141413";
+        judgeEl.classList.remove("judge-anim");
+        void judgeEl.offsetWidth;
+        judgeEl.classList.add("judge-anim");
+        judgeEl.style.opacity = "1";
+
+        if (label === "GREAT" || label === "GOOD") {
+          timingEl.textContent = diffSec < 0 ? "FAST" : "SLOW";
+          timingEl.style.color = diffSec < 0 ? "#1D4ED8" : "#D97706";
+          timingEl.style.opacity = "1";
+        } else {
+          timingEl.style.opacity = "0";
+        }
+
+        player.judgeTimer = 0.7;
+      }
+
+      function applyJudgment(player, opponent, type, diffSec) {
+        player.counts[type]++;
+        player.judgedCount++;
+
+        const weights = { PERFECT: 1.0, GREAT: 0.75, GOOD: 0.4, MISS: 0.0 };
+        const basePoints = { PERFECT: 1000, GREAT: 700, GOOD: 350, MISS: 0 };
+        player.accSum += weights[type];
+
+        if (type === "MISS") {
+          player.combo = 0;
+          if (state.gimmicksEnabled) {
+            player.hp = Math.max(0, player.hp - 4);
+          }
+          state.dominance = player.id === "p1"
+            ? Math.max(0, state.dominance - 2.5)
+            : Math.min(100, state.dominance + 2.5);
+        } else {
+          player.combo++;
+          if (player.combo > player.maxCombo) player.maxCombo = player.combo;
+          const comboMult = 1 + Math.min(player.combo, 100) * 0.005;
+          player.score += basePoints[type] * comboMult;
+          player.hp = Math.min(100, player.hp + (type === "PERFECT" ? 0.6 : 0.25));
+          player.charge += type === "PERFECT" ? 5 : 2.5;
+
+          const domDelta = type === "PERFECT" ? 1.0 : 0.45;
+          state.dominance = player.id === "p1"
+            ? Math.min(100, state.dominance + domDelta)
+            : Math.max(0, state.dominance - domDelta);
+
+          // Battle Pressure trigger: clean outer border pulse only (zero lane obstruction)
+          if (player.charge >= 100) {
+            player.charge = 0;
+            player.score += 1500;
+            state.dominance = player.id === "p1"
+              ? Math.min(100, state.dominance + 5)
+              : Math.max(0, state.dominance - 5);
+            if (state.gimmicksEnabled) {
+              opponent.hp = Math.max(0, opponent.hp - 5);
+              opponent.borderPulse = 0.75;
+            }
+          }
+        }
+
+        showJudgeFeedback(player, type, diffSec);
+
+        if (state.gimmicksEnabled && (player.hp <= 0 || opponent.hp <= 0)) {
+          finishMatch(true);
+        }
+      }
+
+      function handleLanePress(player, opponent, lane) {
+        if (!player || state.paused || state.screen !== "game") return;
+        player.keyDown[lane] = true;
+        player.laneFlash[lane] = 1.0;
+
+        const songTime = getMatchElapsed() - (state.audioOffsetMs / 1000);
+
+        // Always target the earliest unjudged note in this lane within GOOD window
+        let target = null;
+        for (let i = 0; i < player.notes.length; i++) {
+          const n = player.notes[i];
+          if (n.lane !== lane || n.hit || n.missed || n.completed) continue;
+          const diff = songTime - n.time;
+          if (diff < -JUDGE_WINDOWS.GOOD) break; // sorted by time
+          if (Math.abs(diff) <= JUDGE_WINDOWS.GOOD) {
+            target = n;
+            break;
+          }
+        }
+
+        if (!target) return;
+
+        const diff = songTime - target.time;
+        const absDiff = Math.abs(diff);
+        let grade = "GOOD";
+        if (absDiff <= JUDGE_WINDOWS.PERFECT) grade = "PERFECT";
+        else if (absDiff <= JUDGE_WINDOWS.GREAT) grade = "GREAT";
+
+        target.hit = true;
+        if (target.duration > 0) {
+          target.holding = true;
+          target.nextTickTime = songTime + 0.12;
+        } else {
+          target.completed = true;
+        }
+
+        if (!player.isAI) {
+          synth.playHitClick(grade === "PERFECT");
+        }
+        applyJudgment(player, opponent, grade, diff);
+      }
+
+      function handleLaneRelease(player, lane) {
+        if (!player) return;
+        player.keyDown[lane] = false;
+        const songTime = getMatchElapsed() - (state.audioOffsetMs / 1000);
+
+        for (let i = 0; i < player.notes.length; i++) {
+          const n = player.notes[i];
+          if (n.lane === lane && n.holding && !n.completed) {
+            const endTime = n.time + n.duration;
+            if (songTime >= endTime - 0.14) {
+              n.holding = false;
+              n.completed = true;
+            } else {
+              // Released early
+              n.holding = false;
+              n.completed = true;
+            }
+          }
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         10. KEYBOARD & TOUCH INPUT LISTENERS
+         ------------------------------------------------------------------- */
+      function getKeyMappings() {
+        if (state.mode === "AI") {
+          return {
+            p1: { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 },
+            p2: {}
+          };
+        }
+        return {
+          p1: { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3 },
+          p2: { KeyJ: 0, KeyK: 1, KeyL: 2, Semicolon: 3 }
+        };
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Escape" && state.screen === "game") {
+          e.preventDefault();
+          togglePause();
+          return;
+        }
+        if (state.screen !== "game" || state.paused || e.repeat) return;
+
+        const map = getKeyMappings();
+        if (map.p1[e.code] !== undefined) {
+          e.preventDefault();
+          handleLanePress(state.p1, state.p2, map.p1[e.code]);
+        } else if (map.p2[e.code] !== undefined && state.mode === "2P") {
+          e.preventDefault();
+          handleLanePress(state.p2, state.p1, map.p2[e.code]);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (state.screen !== "game") return;
+        const map = getKeyMappings();
+        if (map.p1[e.code] !== undefined) {
+          handleLaneRelease(state.p1, map.p1[e.code]);
+        } else if (map.p2[e.code] !== undefined && state.mode === "2P") {
+          handleLaneRelease(state.p2, map.p2[e.code]);
+        }
+      });
+
+      // Touch / Pointer support directly on 1P & 2P canvases
+      function bindCanvasTouch(canvasEl, getPlayer, getOpponent) {
+        const activePointers = new Map();
+        const getLaneFromClientX = (clientX) => {
+          const rect = canvasEl.getBoundingClientRect();
+          const x = clientX - rect.left;
+          const lane = Math.floor((x / rect.width) * 4);
+          return Math.max(0, Math.min(3, lane));
+        };
+
+        canvasEl.addEventListener("pointerdown", (e) => {
+          const p = getPlayer();
+          if (!p || p.isAI || state.paused || state.screen !== "game") return;
+          e.preventDefault();
+          const lane = getLaneFromClientX(e.clientX);
+          activePointers.set(e.pointerId, lane);
+          handleLanePress(p, getOpponent(), lane);
+        });
+
+        const releasePointer = (e) => {
+          const p = getPlayer();
+          if (!p || !activePointers.has(e.pointerId)) return;
+          const lane = activePointers.get(e.pointerId);
+          activePointers.delete(e.pointerId);
+          handleLaneRelease(p, lane);
+        };
+
+        canvasEl.addEventListener("pointerup", releasePointer);
+        canvasEl.addEventListener("pointercancel", releasePointer);
+        canvasEl.addEventListener("pointerleave", releasePointer);
+      }
+
+      bindCanvasTouch($("canvas-p1"), () => state.p1, () => state.p2);
+      bindCanvasTouch($("canvas-p2"), () => state.p2, () => state.p1);
+
+      /* -------------------------------------------------------------------
+         11. GAME LOOP, AI UPDATE & CANVAS RENDERING
+         ------------------------------------------------------------------- */
+      function updatePlayer(player, opponent, songTime, dt) {
+        // Decay lane flashes & judgment fade
+        for (let l = 0; l < 4; l++) {
+          if (player.laneFlash[l] > 0) {
+            player.laneFlash[l] = Math.max(0, player.laneFlash[l] - dt * 5.5);
+          }
+        }
+
+        if (player.judgeTimer > 0) {
+          player.judgeTimer = Math.max(0, player.judgeTimer - dt);
+          if (player.judgeTimer === 0) {
+            $(`${player.id}-judge`).style.opacity = "0";
+            $(`${player.id}-timing`).style.opacity = "0";
+          }
+        }
+
+        // Subtle outer border pulse on battle pressure
+        if (player.borderPulse > 0) {
+          player.borderPulse = Math.max(0, player.borderPulse - dt);
+          $(`frame-${player.id}`).style.borderColor = player.borderPulse > 0 ? opponent.color : "#D2CFC7";
+        }
+
+        const aiProfile = AI_PROFILES[state.aiLevel] || AI_PROFILES.NORMAL;
+
+        for (let i = 0; i < player.notes.length; i++) {
+          const n = player.notes[i];
+          if (n.completed || n.missed) continue;
+
+          // AI automatic play
+          if (player.isAI && !n.hit && songTime >= n.time) {
+            const r = Math.random();
+            if (r < aiProfile.perfect) {
+              n.hit = true;
+              player.laneFlash[n.lane] = 1.0;
+              if (n.duration > 0) n.holding = true;
+              else n.completed = true;
+              applyJudgment(player, opponent, "PERFECT", 0);
+            } else if (r < aiProfile.perfect + aiProfile.great) {
+              n.hit = true;
+              player.laneFlash[n.lane] = 1.0;
+              if (n.duration > 0) n.holding = true;
+              else n.completed = true;
+              applyJudgment(player, opponent, "GREAT", 0.06);
+            } else if (r < aiProfile.perfect + aiProfile.great + aiProfile.good) {
+              n.hit = true;
+              player.laneFlash[n.lane] = 1.0;
+              if (n.duration > 0) n.holding = true;
+              else n.completed = true;
+              applyJudgment(player, opponent, "GOOD", 0.11);
+            } else {
+              n.missed = true;
+              applyJudgment(player, opponent, "MISS", 0.2);
+            }
+            continue;
+          }
+
+          // Active hold note ticks
+          if (n.holding) {
+            const endTime = n.time + n.duration;
+            if (player.isAI || player.keyDown[n.lane]) {
+              player.laneFlash[n.lane] = 0.65;
+              if (songTime >= n.nextTickTime && songTime < endTime) {
+                n.nextTickTime += 0.12;
+                player.score += 120;
+                player.combo++;
+                if (player.combo > player.maxCombo) player.maxCombo = player.combo;
+                const comboEl = $(`${player.id}-combo`);
+                if (comboEl && player.combo >= 2) {
+                  comboEl.textContent = player.combo;
+                  comboEl.style.opacity = "1";
+                }
+              }
+              if (songTime >= endTime) {
+                n.holding = false;
+                n.completed = true;
+              }
+            }
+            continue;
+          }
+
+          // Miss detection for unhit notes past GOOD window
+          if (!n.hit && songTime - n.time > JUDGE_WINDOWS.GOOD) {
+            n.missed = true;
+            applyJudgment(player, opponent, "MISS", songTime - n.time);
+          }
+        }
+      }
+
+      function drawPlayfield(canvasObj, player, songTime) {
+        const ctx = canvasObj.ctx;
+        const w = canvasObj.w;
+        const h = canvasObj.h;
+        if (!ctx || w <= 0 || h <= 0) return;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const laneW = w / 4;
+        const judgeY = h * 0.84;
+        const pixelsPerSec = 310 * state.scrollSpeed;
+        const noteH = 14;
+
+        // 1. Clean lane background & pressed highlight
+        for (let l = 0; l < 4; l++) {
+          const lx = l * laneW;
+          ctx.fillStyle = l % 2 === 0 ? "#FFFFFF" : "#FAF9F6";
+          ctx.fillRect(lx, 0, laneW, h);
+
+          if (player.keyDown[l] || player.laneFlash[l] > 0) {
+            const alpha = Math.max(player.keyDown[l] ? 0.14 : 0, player.laneFlash[l] * 0.18);
+            ctx.fillStyle = player.id === "p1"
+              ? `rgba(225, 55, 38, ${alpha})`
+              : `rgba(29, 78, 216, ${alpha})`;
+            ctx.fillRect(lx, 0, laneW, judgeY);
+          }
+
+          // Vertical 1px structural lane divider
+          if (l > 0) {
+            ctx.fillStyle = "#E5E2DA";
+            ctx.fillRect(lx, 0, 1, h);
+          }
+        }
+
+        // 2. Render notes (Hold bodies first, then crisp note heads)
+        const padX = Math.max(4, laneW * 0.08);
+        const nw = laneW - padX * 2;
+
+        for (let i = 0; i < player.notes.length; i++) {
+          const n = player.notes[i];
+          if (n.completed || n.missed) continue;
+
+          const dtHead = n.time - songTime;
+          const yHead = judgeY - dtHead * pixelsPerSec;
+
+          if (n.duration > 0) {
+            const dtTail = (n.time + n.duration) - songTime;
+            const yTail = judgeY - dtTail * pixelsPerSec;
+            const drawBottom = n.holding ? judgeY : yHead;
+            if (yTail <= h + 30 && drawBottom >= -30) {
+              const lx = n.lane * laneW + padX;
+              const bodyW = nw * 0.72;
+              const bodyX = lx + (nw - bodyW) / 2;
+              const topY = Math.max(-20, yTail);
+              const botY = Math.min(h + 20, drawBottom);
+              if (botY > topY) {
+                ctx.fillStyle = n.holding ? "#F59E0B" : "rgba(217, 119, 6, 0.35)";
+                ctx.fillRect(bodyX, topY, bodyW, botY - topY);
+                ctx.strokeStyle = "#141413";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(bodyX + 0.5, topY + 0.5, bodyW - 1, botY - topY - 1);
+              }
+            }
+          }
+
+          if (!n.holding && yHead >= -24 && yHead <= h + 24) {
+            const lx = n.lane * laneW + padX;
+            ctx.fillStyle = n.duration > 0 ? "#D97706" : player.color;
+            ctx.fillRect(lx, yHead - noteH / 2, nw, noteH);
+            ctx.strokeStyle = "#141413";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(lx + 0.5, yHead - noteH / 2 + 0.5, nw - 1, noteH - 1);
+          }
+        }
+
+        // 3. Bold Judgment Line
+        ctx.fillStyle = "#141413";
+        ctx.fillRect(0, judgeY - 2, w, 4);
+
+        // 4. Bottom Key Receptor Strip with Labels
+        const keys = state.mode === "AI"
+          ? (player.id === "p1" ? ["D", "F", "J", "K"] : ["AI", "AI", "AI", "AI"])
+          : (player.id === "p1" ? ["A", "S", "D", "F"] : ["J", "K", "L", ";"]);
+
+        ctx.fillStyle = "#F4F3EF";
+        ctx.fillRect(0, judgeY + 2, w, h - judgeY - 2);
+
+        ctx.font = "800 13px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let l = 0; l < 4; l++) {
+          const lx = l * laneW;
+          if (player.keyDown[l]) {
+            ctx.fillStyle = player.color;
+            ctx.fillRect(lx + 2, judgeY + 4, laneW - 4, h - judgeY - 6);
+            ctx.fillStyle = "#FFFFFF";
+          } else {
+            ctx.fillStyle = "#141413";
+          }
+          ctx.fillText(keys[l], lx + laneW / 2, judgeY + (h - judgeY) / 2 + 1);
+        }
+      }
+
+      function updateHud() {
+        const p1 = state.p1;
+        const p2 = state.p2;
+        if (!p1 || !p2) return;
+
+        $("hud-p1-score").textContent = String(Math.floor(p1.score)).padStart(6, "0");
+        $("hud-p2-score").textContent = String(Math.floor(p2.score)).padStart(6, "0");
+        $("hud-p1-hp").style.width = `${Math.max(0, Math.min(100, p1.hp))}%`;
+        $("hud-p2-hp").style.width = `${Math.max(0, Math.min(100, p2.hp))}%`;
+        $("hud-dominance-bar").style.width = `${Math.max(0, Math.min(100, state.dominance))}%`;
+
+        const p1Acc = p1.judgedCount > 0 ? (p1.accSum / p1.judgedCount) * 100 : 100;
+        const p2Acc = p2.judgedCount > 0 ? (p2.accSum / p2.judgedCount) * 100 : 100;
+        $("hud-p1-acc").textContent = `${Math.round(p1Acc)}%`;
+        $("hud-p2-acc").textContent = `${Math.round(p2Acc)}%`;
+
+        const elapsed = Math.max(0, getMatchElapsed());
+        const pct = Math.min(100, (elapsed / state.matchDuration) * 100);
+        $("hud-progress-bar").style.width = `${pct}%`;
+        $("hud-song-time").textContent = `${formatTime(elapsed)} / ${formatTime(state.matchDuration)}`;
+      }
+
+      function gameLoop(now) {
+        if (state.screen !== "game") return;
+        const dt = Math.min(0.05, Math.max(0, (now - state.lastFrameTime) / 1000));
+        state.lastFrameTime = now;
+
+        if (!state.paused) {
+          const songTime = getMatchElapsed() - (state.audioOffsetMs / 1000);
+
+          updatePlayer(state.p1, state.p2, songTime, dt);
+          if (state.screen !== "game") return; // KO check
+
+          updatePlayer(state.p2, state.p1, songTime, dt);
+          if (state.screen !== "game") return; // KO check
+
+          drawPlayfield(canvases.p1, state.p1, songTime);
+          drawPlayfield(canvases.p2, state.p2, songTime);
+          updateHud();
+
+          if (getMatchElapsed() >= state.matchDuration) {
+            finishMatch(false);
+            return;
+          }
+        }
+
+        state.rafId = requestAnimationFrame(gameLoop);
+      }
+
+      /* -------------------------------------------------------------------
+         12. UI EVENT BINDINGS
+         ------------------------------------------------------------------- */
+      $("btn-mode-ai").addEventListener("click", () => {
+        state.mode = "AI";
+        renderTrackDetail();
+      });
+
+      $("btn-mode-2p").addEventListener("click", () => {
+        state.mode = "2P";
+        renderTrackDetail();
+      });
+
+      document.querySelectorAll(".diff-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.difficulty = btn.dataset.diff;
+          renderTrackList();
+          renderTrackDetail();
+        });
+      });
+
+      document.querySelectorAll(".ai-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.aiLevel = btn.dataset.ai;
+          renderTrackDetail();
+        });
+      });
+
+      $("slider-speed").addEventListener("input", (e) => {
+        state.scrollSpeed = parseFloat(e.target.value);
+        $("val-speed").textContent = `${state.scrollSpeed.toFixed(1)}x`;
+      });
+
+      $("slider-offset").addEventListener("input", (e) => {
+        state.audioOffsetMs = parseInt(e.target.value, 10);
+        $("val-offset").textContent = `${state.audioOffsetMs > 0 ? "+" : ""}${state.audioOffsetMs} ms`;
+      });
+
+      $("slider-volume").addEventListener("input", (e) => {
+        const v = parseInt(e.target.value, 10);
+        state.volume = v / 100;
+        $("val-volume").textContent = `${v}%`;
+        synth.setVolume(state.volume);
+        ytClock.setVolume(state.volume);
+      });
+
+      // Category Filter Buttons
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.filter = btn.dataset.filter;
+          renderTrackList();
+        });
+      });
+
+      // Custom YouTube Modal Logic
+      function extractYouTubeId(raw) {
+        const s = (raw || "").trim();
+        if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+        const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+        return m ? m[1] : null;
+      }
+
+      function closeCustomYtModal() {
+        $("modal-custom-yt").classList.add("hidden");
+        $("custom-yt-error").classList.add("hidden");
+      }
+
+      $("btn-open-custom-yt").addEventListener("click", () => {
+        $("input-yt-url").value = "";
+        $("input-yt-title").value = "";
+        $("input-yt-bpm").value = "128";
+        $("custom-yt-error").classList.add("hidden");
+        $("modal-custom-yt").classList.remove("hidden");
+      });
+
+      $("btn-close-custom-yt").addEventListener("click", closeCustomYtModal);
+      $("btn-cancel-custom-yt").addEventListener("click", closeCustomYtModal);
+
+      $("btn-submit-custom-yt").addEventListener("click", () => {
+        const vid = extractYouTubeId($("input-yt-url").value);
+        if (!vid) {
+          $("custom-yt-error").classList.remove("hidden");
+          return;
+        }
+        const title = ($("input-yt-title").value || "").trim() || `Custom Track (${vid})`;
+        const bpm = Math.max(60, Math.min(280, parseInt($("input-yt-bpm").value, 10) || 128));
+        const newId = state.nextCustomId++;
+        const customTrack = {
+          id: newId,
+          code: `C${newId - 200}`,
+          source: "youtube",
+          videoId: vid,
+          title,
+          genre: "CUSTOM YOUTUBE",
+          bpm,
+          durationSec: 110,
+          startAt: 0,
+          bars: 56,
+          rootMidi: 48,
+          scale: [0, 2, 4, 7, 9],
+          levels: {
+            NORMAL: Math.min(10, Math.max(4, Math.round(bpm / 22))),
+            HARD: Math.min(15, Math.max(8, Math.round(bpm / 15))),
+            INSANE: Math.min(20, Math.max(13, Math.round(bpm / 11)))
+          },
+          desc: "사용자가 직접 추가한 커스텀 YouTube 트랙. 입력된 BPM에 맞춰 자동 생성된 채보로 대결합니다.",
+          melody: [0, 2, 4, 2, 3, 1, 2, 0],
+          bass: [0, 3, 4, 2],
+          sections: [
+            { endSec: 20, style: "intro", density: 0.60, holdBias: 0.20 },
+            { endSec: 45, style: "buildup", density: 0.80, holdBias: 0.15 },
+            { endSec: 80, style: "drop", density: 1.0, chordBoost: 0.12 },
+            { endSec: 110, style: "climax", density: 1.08, chordBoost: 0.15 }
+          ]
+        };
+        TRACKS.unshift(customTrack);
+        state.selectedTrackId = newId;
+        state.filter = "ALL";
+        closeCustomYtModal();
+        renderTrackList();
+        renderTrackDetail();
+      });
+
+      $("btn-gimmick").addEventListener("click", () => {
+        state.gimmicksEnabled = !state.gimmicksEnabled;
+        const btn = $("btn-gimmick");
+        btn.textContent = state.gimmicksEnabled ? "ON" : "OFF";
+        btn.className = `btn-studio px-3 py-1.5 rounded border text-xs font-extrabold shrink-0 ${
+          state.gimmicksEnabled
+            ? "bg-[#141413] text-white border-[#141413]"
+            : "bg-[#EAE8E1] text-[#5C5B57] border-[#D2CFC7]"
+        }`;
+      });
+
+      $("btn-preview").addEventListener("click", () => {
+        if (state.previewing) {
+          stopPreview();
+        } else {
+          state.previewing = true;
+          $("preview-label").textContent = "정지";
+          $("preview-dot").classList.add("animate-pulse");
+          synth.start(getSelectedTrack(), 0.05, true);
+        }
+      });
+
+      $("btn-start-match").addEventListener("click", startMatch);
+      $("btn-yt-switch").addEventListener("click", () => {
+        if (!ytClock.active || !ytClock.track) return;
+        if (ytClock.usingFallback) {
+          synth.stop();
+          ytClock.start(ytClock.track);
+        } else {
+          ytClock.activateFallback();
+        }
+      });
+      $("btn-pause").addEventListener("click", togglePause);
+      $("btn-resume").addEventListener("click", togglePause);
+      $("btn-retry-pause").addEventListener("click", startMatch);
+      $("btn-exit-pause").addEventListener("click", () => {
+        cleanupMatch();
+        showScreen("lobby");
+      });
+
+      $("btn-res-retry").addEventListener("click", startMatch);
+      $("btn-res-lobby").addEventListener("click", () => {
+        cleanupMatch();
+        showScreen("lobby");
+      });
+
+      /* -------------------------------------------------------------------
+         13. INITIALIZE ON LOAD
+         ------------------------------------------------------------------- */
+      window.addEventListener("load", () => {
+        renderTrackList();
+        renderTrackDetail();
+        showScreen("lobby");
+      });
+    })();
+  </script>
+</body>
+</html>
